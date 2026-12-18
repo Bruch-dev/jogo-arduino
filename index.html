@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de carrinho de arduino</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header class="topo">
+        <button id="btnToggleMenu" class="btn-menu-lateral" title="Abrir Menu">☰ Menu</button>
+        <h1>Simulador de carrinho de arduino</h1>
+        
+        <div class="bloco-status-topo">
+            <span class="label-status">Estado do Projeto:</span>
+            <div id="statusSistema" class="status-ok">Status: Operacional</div>
+        </div>
+    </header>
+
+    <aside id="menuLateral" class="menu-lateral fechado">
+        <div class="menu-lateral-header">
+            <h3>Painel de Controle</h3>
+            <button id="btnFecharMenu" class="btn-fechar-menu">✕</button>
+        </div>
+        
+        <div class="menu-lateral-corpo">
+            <button id="btnAbrirMontagem" class="btn-primario btn-largura-total">🔧 Montar Carrinho</button>
+
+            <div class="secao-menu">
+                <span class="titulo-secao">Modos de Pista</span>
+                <button id="btnModoLivre" class="btn-opcao-menu ativo">⬜ Arena Livre</button>
+                <button id="btnModoSensor" class="btn-opcao-menu">〰️ Pista para Sensor (Tecla T)</button>
+                <button id="btnModoF1" class="btn-opcao-menu btn-corrida">🏁 Corrida Fórmula 1 (3 Voltas)</button>
+            </div>
+
+            <div class="secao-menu" id="secaoQuadrados">
+                <span class="titulo-secao">Quadrados na Arena (0 a 20)</span>
+                <div class="controle-quadrados-menu">
+                    <button id="btnMenosQuad" class="btn-qtd-menu">-</button>
+                    <span id="contadorQuad" class="contador-quad-menu">2 / 20</span>
+                    <button id="btnMaisQuad" class="btn-qtd-menu">+</button>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <div id="hudCorrida" class="hud-corrida escondido">
+        <div class="hud-box">
+            <span class="hud-label">VOLTA</span>
+            <span id="hudVolta" class="hud-valor">1 / 3</span>
+        </div>
+        <div class="hud-box">
+            <span class="hud-label">TEMPO</span>
+            <span id="hudTempo" class="hud-valor">00:00.00</span>
+        </div>
+        <div class="hud-box">
+            <span class="hud-label">RECORDE</span>
+            <span id="hudRecorde" class="hud-valor">--:--.--</span>
+        </div>
+    </div>
+
+    <div id="hudOled" class="hud-oled escondido">
+        <div class="oled-titulo">OLED 0.96" I2C</div>
+        <div id="oledVel">VEL: 0.0 cm/s</div>
+        <div id="oledDist">DIST: ---</div>
+        <div id="oledCor">COR: ---</div>
+        <div id="oledEstab">MPU: OFF</div>
+    </div>
+
+    <div id="semaforoF1" class="semaforo-f1 escondido">
+        <div class="luzes-f1">
+            <span class="luz-f1" id="luz1"></span>
+            <span class="luz-f1" id="luz2"></span>
+            <span class="luz-f1" id="luz3"></span>
+            <span class="luz-f1" id="luz4"></span>
+            <span class="luz-f1" id="luz5"></span>
+        </div>
+        <div id="textoSemaforo" class="texto-semaforo">PREPARE-SE...</div>
+    </div>
+
+    <div id="toastAviso" class="toast-aviso escondido"></div>
+    <div id="alertaErro" class="alerta escondido"></div>
+
+    <div id="barraDesenho" class="barra-desenho">
+        <button id="btnCaneta" class="btn-ferramenta" title="Desenhar caminho">✏️ Caneta</button>
+        <button id="btnBorracha" class="btn-ferramenta" title="Apagar trecho da linha">🧹 Borracha</button>
+        <button id="btnLimparDesenho" class="btn-ferramenta btn-limpar" title="Apagar tudo">🗑️ Limpar</button>
+    </div>
+
+    <canvas id="tela2D"></canvas>
+
+    <div id="modalMontagem" class="modal escondido">
+        <div class="modal-conteudo">
+            <div class="painel-pecas">
+                <div class="painel-header">
+                    <h2>Kit de Montagem Arduino</h2>
+                    <div class="acoes-rapidas">
+                        <button id="btnMarcarTudo" class="btn-secundario">Montar Completo</button>
+                        <button id="btnDesmarcarTudo" class="btn-secundario">Desmontar Tudo</button>
+                    </div>
+                </div>
+                <div id="listaCategorias" class="lista-scroll"></div>
+            </div>
+
+            <div class="painel-3d">
+                <div class="info-3d">
+                    <h3>Pré-visualização 3D em Tempo Real</h3>
+                    <p>Arraste com o mouse ou dedo para girar o carrinho</p>
+                </div>
+
+                <!-- Quadro separado de inspeção 3D da peça selecionada -->
+                <div id="inspetorPeca3D" class="inspetor-peca-3d">
+                    <div class="inspetor-header">
+                        <div class="inspetor-titulo-wrap">
+                            <span class="inspetor-badge">PEÇA 3D</span>
+                            <strong id="nomePeca3D">Placa Arduino Uno R3</strong>
+                        </div>
+                        <button id="btnFecharInspetor" class="btn-fechar-inspetor" title="Ocultar quadro">✕</button>
+                    </div>
+                    <div id="containerPeca3D" class="container-peca-3d"></div>
+                    <div class="inspetor-dica">Arraste para girar a peça</div>
+                </div>
+
+                <div id="container3D"></div>
+                <div class="rodape-montagem">
+                    <div id="resumoTecnico" class="resumo-tecnico"></div>
+                    <button id="btnVoltarPista" class="btn-sucesso">▶ Voltar para a Pista</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="catalogo.js"></script>
+    <script src="motor3d.js"></script>
+    <script src="interface.js"></script>
+    <script src="pista2d.js"></script>
+</body>
+</html>
